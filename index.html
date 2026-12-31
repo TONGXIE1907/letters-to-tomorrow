@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>夜空信件 · Letters to Tomorrow</title>
+<style>
+  :root{
+    --ink:#e9efff; --muted:#9fb0d6; --line:rgba(160,185,255,.18);
+    --panel:rgba(10,18,40,.74);
+    --gold:#ffd479; --blue:#8fc4ff; --pink:#ff9fd0; --green:#9ff0b8;
+    --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:#050b1e;color:var(--ink);font-family:var(--sans);
+    overflow:hidden;-webkit-font-smoothing:antialiased;
+  }
+  .app{display:flex;height:100vh;height:100dvh;min-height:0}
+  /* ---------- 夜空舞台 ---------- */
+  .stage{
+    position:relative;flex:1;min-width:0;overflow:hidden;
+    background:radial-gradient(120% 90% at 80% 6%,#172c5f 0%,#0c1734 44%,#050a1c 100%);
+  }
+  #sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #stage{position:absolute;inset:0;z-index:2;pointer-events:none}
+  .stage-head{
+    position:absolute;top:clamp(16px,3.5vh,34px);left:clamp(16px,3vw,38px);
+    z-index:3;pointer-events:none;max-width:min(420px,72vw);
+  }
+  .stage-head h1{
+    margin:0;font-family:var(--serif);font-weight:600;letter-spacing:.06em;
+    font-size:clamp(24px,3.4vw,40px);text-shadow:0 2px 18px rgba(120,170,255,.35);
+  }
+  .stage-head p{margin:8px 0 0;color:var(--muted);font-size:clamp(12px,1.3vw,14px);line-height:1.6}
+  /* ---------- 信件星星 ---------- */
+  .letter-star{
+    position:absolute;transform:translate(-50%,-50%);pointer-events:auto;
+    display:flex;flex-direction:column;align-items:center;gap:7px;
+    background:none;border:0;padding:6px;cursor:pointer;color:inherit;font:inherit;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .orb{position:relative;width:46px;height:46px;display:grid;place-items:center}
+  .halo{
+    position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle,var(--g) 0%,rgba(0,0,0,0) 68%);
+    animation:breathe 3.6s ease-in-out infinite;
+  }
+  .core{
+    width:9px;height:9px;border-radius:50%;background:var(--c);
+    box-shadow:0 0 10px var(--c),0 0 24px var(--g);position:relative;
+  }
+  .crown{
+    position:absolute;top:-9px;left:50%;transform:translateX(-50%);
+    font-size:13px;color:var(--c);opacity:0;transition:opacity .4s;
+    filter:drop-shadow(0 0 6px var(--g));
+  }
+  .tag{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.35;text-align:center}
+  .tag-title{font-size:12px;color:#e6edff;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 8px #000}
+  .tag-time{font-size:11px;color:var(--muted);text-shadow:0 1px 6px #000}
+  .letter-star.read .halo{animation-duration:2.4s;background:radial-gradient(circle,var(--g) 0%,rgba(0,0,0,0) 74%)}
+  .letter-star.read .core{width:11px;height:11px;box-shadow:0 0 14px var(--c),0 0 34px var(--g)}
+  .letter-star.read .crown{opacity:1}
+  .letter-star:focus-visible{outline:2px solid rgba(200,220,255,.7);outline-offset:2px;border-radius:12px}
+  .letter-star.pop{animation:pop .9s ease-out}
+  @keyframes breathe{0%,100%{transform:scale(.88);opacity:.7}50%{transform:scale(1.12);opacity:1}}
+  @keyframes pop{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}60%{transform:translate(-50%,-50%) scale(1.35);opacity:1}100%{transform:translate(-50%,-50%) scale(1)}}
+  /* ---------- 侧栏 ---------- */
+  .panel{
+    width:352px;flex:none;display:flex;flex-direction:column;gap:14px;
+    padding:20px 18px 22px;background:var(--panel);
+    border-left:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    overflow-y:auto;
+  }
+  .btn{
+    border:0;border-radius:12px;padding:12px 16px;font:inherit;font-size:14px;
+    cursor:pointer;transition:transform .15s,filter .2s,background .2s;
+  }
+  .btn:active{transform:scale(.98)}
+  .primary{
+    background:linear-gradient(135deg,#ffd479,#ffb45e);color:#2a1a06;font-weight:600;
+    box-shadow:0 8px 24px rgba(255,190,110,.28);
+  }
+  .primary:hover{filter:brightness(1.06)}
+  .ghost{background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line)}
+  .ghost:hover{background:rgba(255,255,255,.11)}
+  .panel-head{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}
+  .panel-head h2{margin:0;font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.05em}
+  .panel-head span{font-size:12px;color:var(--muted)}
+  #list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .item{
+    display:grid;grid-template-columns:14px 1fr auto auto;align-items:center;gap:10px;
+    padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.035);
+    border:1px solid transparent;transition:background .2s,border-color .2s;
+  }
+  .item:hover{background:rgba(255,255,255,.07);border-color:var(--line)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 9px var(--c)}
+  .item-main{min-width:0;cursor:pointer}
+  .item-title{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item-meta{font-size:11px;color:var(--muted);margin-top:2px}
+  .item-state{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted);white-space:nowrap}
+  .item-state.ok{background:rgba(255,212,121,.16);color:var(--gold)}
+  .item.read .item-title{color:#c9d6f5}
+  .del{
+    background:none;border:0;color:var(--muted);font-size:14px;line-height:1;padding:6px;
+    cursor:pointer;border-radius:8px;
+  }
+  .del:hover{color:#ff9a9a;background:rgba(255,120,120,.1)}
+  .empty{font-size:13px;color:var(--muted);padding:14px 4px;line-height:1.7}
+  .hint{font-size:11.5px;color:var(--muted);line-height:1.7;margin:0}
+  /* ---------- 弹窗 ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:18px;
+    background:rgba(3,6,16,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  }
+  .modal.open{display:grid;animation:fade .25s ease-out}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .card{
+    width:min(520px,100%);max-height:86vh;overflow-y:auto;
+    background:linear-gradient(180deg,#0f1a3a,#0a1228);border:1px solid var(--line);
+    border-radius:18px;padding:24px 22px;box-shadow:0 24px 70px rgba(0,0,0,.55);
+    animation:rise .3s cubic-bezier(.2,.8,.3,1);
+  }
+  @keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+  .card h3{margin:0 0 6px;font-family:var(--serif);font-size:20px;font-weight:600;letter-spacing:.04em;word-break:break-word}
+  .sub{margin:0 0 18px;font-size:13px;color:var(--muted);line-height:1.6}
+  .field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+  .field > span,.field > label{font-size:12.5px;color:var(--muted);letter-spacing:.03em}
+  input[type=text],input[type=date],textarea{
+    width:100%;font:inherit;font-size:14px;color:var(--ink);
+    background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;
+    padding:11px 12px;outline:none;transition:border-color .2s,background .2s;color-scheme:dark;
+  }
+  textarea{resize:vertical;min-height:120px;line-height:1.7}
+  input:focus,textarea:focus{border-color:rgba(255,212,121,.6);background:rgba(255,255,255,.08)}
+  .swatches{display:flex;gap:10px;flex-wrap:wrap}
+  .swatch{position:relative;cursor:pointer}
+  .swatch input{position:absolute;opacity:0;pointer-events:none}
+  .swatch span{
+    display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;
+    border:1px solid var(--line);font-size:12.5px;color:var(--muted);transition:all .2s;
+  }
+  .swatch i{width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+  .swatch input:checked + span{border-color:var(--c);color:var(--ink);background:rgba(255,255,255,.08);box-shadow:0 0 0 3px rgba(255,255,255,.05)}
+  .row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+  .letter-body{
+    white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.95;
+    color:#e4ebff;padding:16px 0 6px;border-top:1px solid var(--line);margin-top:14px;
+  }
+  .meta{font-size:12px;color:var(--muted);margin:0}
+  .lock-orb{
+    width:96px;height:96px;margin:6px auto 18px;border-radius:50%;
+    background:radial-gradient(circle,var(--g) 0%,rgba(0,0,0,0) 70%);
+    display:grid;place-items:center;
+  }
+  .lock-orb b{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 16px var(--c),0 0 40px var(--g);animation:breathe 3s ease-in-out infinite}
+  .lock-text{text-align:center}
+  .lock-count{font-family:var(--serif);font-size:26px;margin:10px 0 4px;letter-spacing:.04em}
+  .lock-count em{font-style:normal;color:var(--gold);font-size:34px;margin:0 4px}
+  .read-tag{font-size:12.5px;color:var(--gold)}
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:40;
+    background:rgba(15,25,55,.95);border:1px solid var(--line);color:var(--ink);
+    padding:11px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;
+    transition:opacity .3s,transform .3s;max-width:88vw;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  /* ---------- 响应式 ---------- */
+  @media (max-width:860px){
+    body{overflow:auto}
+    .app{flex-direction:column;height:auto;min-height:100dvh}
+    .stage{flex:none;height:58vh;min-height:360px}
+    .panel{width:100%;border-left:0;border-top:1px solid var(--line);overflow:visible;padding:18px 16px 26px}
+    .stage-head p{font-size:12px}
+    .tag-title{max-width:96px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .halo,.lock-orb b,.letter-star.pop{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="stage" aria-label="夜空">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="stage-head">
+      <h1>夜空信件</h1>
+      <p>写给未来自己的话，封存成一颗星，等它亮起的那天。</p>
+    </div>
+    <div id="stage"></div>
+  </section>
+
+  <aside class="panel">
+    <button class="btn primary" id="newBtn" type="button">✍ 写一封信</button>
+    <div class="panel-head">
+      <h2>我的信件</h2>
+      <span id="count"></span>
+    </div>
+    <ul id="list"></ul>
+    <p class="hint">信件只保存在这台设备的浏览器里（localStorage），不会上传到任何地方。清理浏览器数据会一并删除它们。</p>
+  </aside>
+</div>
+
+<!-- 写信弹窗 -->
+<div class="modal" id="composeModal" role="dialog" aria-modal="true" aria-labelledby="composeTitle">
+  <form class="card" id="composeForm">
+    <h3 id="composeTitle">写一封信</h3>
+    <p class="sub">把它交给未来的某一天。</p>
+    <div class="field">
+      <label for="title">标题</label>
+      <input type="text" id="title" maxlength="40" placeholder="例如：给一年后的自己" required />
+    </div>
+    <div class="field">
+      <label for="body">正文</label>
+      <textarea id="body" maxlength="8000" placeholder="想对那天说的话……" required></textarea>
+    </div>
+    <div class="field">
+      <label for="openDate">开启日期</label>
+      <input type="date" id="openDate" required />
+    </div>
+    <div class="field">
+      <span>星星颜色</span>
+      <div class="swatches" id="swatches"></div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn ghost" data-close>再想想</button>
+      <button type="submit" class="btn primary">封存成星星</button>
+    </div>
+  </form>
+</div>
+
+<!-- 阅读 / 未到期弹窗 -->
+<div class="modal" id="letterModal" role="dialog" aria-modal="true"></div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ========== 基础配置与工具 ========== */
+  const STORE_KEY = 'letters-to-tomorrow:v1';
+  const DAY = 86400000;
+  const COLORS = {
+    gold:  { name:'金色', c:'#ffd479', g:'rgba(255,212,121,.55)' },
+    blue:  { name:'蓝色', c:'#8fc4ff', g:'rgba(143,196,255,.55)' },
+    pink:  { name:'粉色', c:'#ff9fd0', g:'rgba(255,159,208,.55)' },
+    green: { name:'绿色', c:'#9ff0b8', g:'rgba(159,240,184,.55)' }
+  };
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  /** HTML 转义，所有用户输入都经过这里再进入 innerHTML */
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+
+  /* ========== 日期工具 ========== */
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmtDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const todayStr = () => fmtDate(new Date());
+  const parseDate = (s) => {
+    const [y, m, d] = String(s).split('-').map(Number);
+    return new Date(y, m - 1, d);
+  };
+  const addDays = (s, n) => { const d = parseDate(s); d.setDate(d.getDate() + n); return fmtDate(d); };
+  /** 距离开启还有多少天：>0 未到期，<=0 可打开 */
+  const daysUntil = (dateStr) => Math.round((parseDate(dateStr) - parseDate(todayStr())) / DAY);
+  const isUnlocked = (letter) => daysUntil(letter.openDate) <= 0;
+  const statusText = (letter) => {
+    const n = daysUntil(letter.openDate);
+    if (n > 0) return `还要等 ${n} 天`;
+    return letter.read ? '已读' : '可以打开了';
+  };
+
+  /* ========== 数据层（localStorage） ========== */
+  let letters = loadLetters();
+
+  function loadLetters(){
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (Array.isArray(data)) return data;
+      }
+    } catch (err) {
+      console.warn('读取本地信件失败，改用示例数据：', err);
+    }
+    return seedLetters();
+  }
+
+  /** 首次打开时写入一封「明天开启」的示例信 */
+  function seedLetters(){
+    const list = [{
+      id: 'sample-tomorrow',
+      title: '写给明天的自己',
+      body: '嘿，明天的你：\n\n今天的我把它封在这里，是因为想让你知道——\n无论此刻正忙、正累，还是正好有点开心，都值得被好好记住。\n\n睡前读一遍这封信，然后早点休息。\n\n——今天的你',
+      openDate: addDays(todayStr(), 1),
+      color: 'gold',
+      createdAt: Date.now(),
+      read: false
+    }];
+    saveLetters(list);
+    return list;
+  }
+
+  function saveLetters(list){
+    letters = list;
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(list));
+    } catch (err) {
+      console.warn('保存失败：浏览器存储不可用或已满。', err);
+      toast('保存失败：浏览器存储不可用');
+    }
+  }
+
+  /* ========== 星星位置：由 id 哈希决定，稳定不变 ========== */
+  function hashId(id){
+    let h = 2166136261;
+    for (let i = 0; i < id.length; i++) {
+      h ^= id.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function starPos(id){
+    const h = hashId(id);
+    return {
+      fx: 0.14 + ((h % 1000) / 1000) * 0.72,          // 水平方向 14% ~ 86%
+      fy: 0.20 + (((h >>> 10) % 1000) / 1000) * 0.52   // 垂直方向 20% ~ 72%
+    };
+  }
+
+  /* ========== 渲染夜空中的信件星星 ========== */
+  const stageEl = $('#stage');
+
+  function buildStar(letter){
+    const color = COLORS[letter.color] || COLORS.gold;
+    const { fx, fy } = starPos(letter.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'letter-star' + (letter.read ? ' read' : '');
+    btn.dataset.id = letter.id;
+    btn.style.left = (fx * 100) + '%';
+    btn.style.top = (fy * 100) + '%';
+    btn.style.setProperty('--c', color.c);
+    btn.style.setProperty('--g', color.g);
+    btn.setAttribute('aria-label', `${letter.title}，${statusText(letter)}`);
+    btn.innerHTML =
+      '<span class="orb">' +
+        '<span class="halo"></span>' +
+        '<span class="core"></span>' +
+        '<span class="crown" aria-hidden="true">♛</span>' +
+      '</span>' +
+      '<span class="tag">' +
+        '<span class="tag-title">' + esc(letter.title) + '</span>' +
+        '<span class="tag-time">' + esc(statusText(letter)) + '</span>' +
+      '</span>';
+    return btn;
+  }
+
+  function renderSky(newId){
+    stageEl.innerHTML = '';
+    letters.forEach((letter) => {
+      const btn = buildStar(letter);
+      if (letter.id === newId) btn.classList.add('pop');
+      stageEl.appendChild(btn);
+    });
+  }
+
+  /** 只刷新文字与状态，不重建节点（用于定时更新倒计时） */
+  function refreshLabels(){
+    $$('.letter-star', stageEl).forEach((btn) => {
+      const letter = letters.find((l) => l.id === btn.dataset.id);
+      if (!letter) return;
+      btn.classList.toggle('read', !!letter.read);
+      const timeEl = btn.querySelector('.tag-time');
+      if (timeEl) timeEl.textContent = statusText(letter);
+      btn.setAttribute('aria-label', `${letter.title}，${statusText(letter)}`);
+    });
+    renderList();
+  }
+
+  /* ========== 侧栏列表 ========== */
+  const listEl = $('#list');
+
+  function renderList(){
+    listEl.innerHTML = '';
+    const sorted = letters.slice().sort((a, b) => (a.openDate < b.openDate ? -1 : a.openDate > b.openDate ? 1 : 0));
+    if (!sorted.length) {
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = '还没有信。写一封，挂在夜空中吧。';
+      listEl.appendChild(li);
+    }
+    sorted.forEach((letter) => {
+      const color = COLORS[letter.color] || COLORS.gold;
+      const unlocked = isUnlocked(letter);
+      const li = document.createElement('li');
+      li.className = 'item' + (letter.read ? ' read' : '');
+      li.innerHTML =
+        '<span class="dot" style="--c:' + color.c + '"></span>' +
+        '<div class="item-main">' +
+          '<div class="item-title">' + esc(letter.title) + '</div>' +
+          '<div class="item-meta">开启于 ' + esc(letter.openDate) + '</div>' +
+        '</div>' +
+        '<span class="item-state' + (unlocked ? ' ok' : '') + '">' + (unlocked ? (letter.read ? '已读' : '可开启') : '等待') + '</span>' +
+        '<button class="del" type="button" aria-label="删除 ' + esc(letter.title) + '" title="删除">✕</button>';
+
+      li.querySelector('.item-main').addEventListener('click', () => openLetter(letter));
+      li.querySelector('.del').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (!confirm(`确定删除《${letter.title}》吗？删除后无法恢复。`)) return;
+        saveLetters(letters.filter((l) => l.id !== letter.id));
+        renderSky();
+        renderList();
+        toast('已删除这封信');
+      });
+      listEl.appendChild(li);
+    });
+    $('#count').textContent = letters.length ? `共 ${letters.length} 封` : '';
+  }
+
+  /* ========== 打开信件：未到期只给倒计时，不渲染正文 ========== */
+  const letterModal = $('#letterModal');
+
+  function openLetter(letter){
+    const color = COLORS[letter.color] || COLORS.gold;
+    const n = daysUntil(letter.openDate);
+    if (n > 0) {
+      letterModal.innerHTML =
+        '<div class="card">' +
+          '<div class="lock-orb" style="--c:' + color.c + ';--g:' + color.g + '"><b></b></div>' +
+          '<div class="lock-text">' +
+            '<h3>' + esc(letter.title) + '</h3>' +
+            '<p class="lock-count">还要等 <em>' + n + '</em> 天</p>' +
+            '<p class="meta">这封信被封存到 ' + esc(letter.openDate) + '，到时候才能打开。</p>' +
+          '</div>' +
+          '<div class="row"><button type="button" class="btn ghost" data-close>回到夜空</button></div>' +
+        '</div>';
+    } else {
+      letterModal.innerHTML =
+        '<div class="card">' +
+          '<h3>' + esc(letter.title) + '</h3>' +
+          '<p class="meta">开启于 ' + esc(letter.openDate) + '</p>' +
+          '<div class="letter-body">' + esc(letter.body) + '</div>' +
+          '<div class="row">' +
+            (letter.read
+              ? '<span class="read-tag">已读 ✓</span>'
+              : '<button type="button" class="btn primary" id="readBtn">标记已读</button>') +
+            '<button type="button" class="btn ghost" data-close>收起</button>' +
+          '</div>' +
+        '</div>';
+
+      const readBtn = $('#readBtn', letterModal);
+      if (readBtn) {
+        readBtn.addEventListener('click', () => {
+          letter.read = true;
+          saveLetters(letters.slice());
+          renderSky();
+          openLetter(letter);
+          toast('星星亮了，它被你读过了');
+        });
+      }
+    }
+    openModal(letterModal);
+  }
+
+  /* ========== 弹窗通用控制 ========== */
+  function openModal(modal){ modal.classList.add('open'); }
+  function closeModal(modal){ modal.classList.remove('open'); }
+
+  $$('.modal').forEach((modal) => {
+    modal.addEventListener('click', (ev) => {
+      if (ev.target === modal) closeModal(modal);
+      if (ev.target.closest('[data-close]')) closeModal(modal);
+    });
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') $$('.modal.open').forEach(closeModal);
+  });
+
+  /* ========== 写信与封存 ========== */
+  const composeModal = $('#composeModal');
+  const form = $('#composeForm');
+  const dateInput = $('#openDate');
+
+  // 生成颜色选择器
+  const swatchBox = $('#swatches');
+  swatchBox.innerHTML = Object.entries(COLORS).map(([key, color], i) =>
+    '<label class="swatch" style="--c:' + color.c + '">' +
+      '<input type="radio" name="color" value="' + key + '"' + (i === 0 ? ' checked' : '') + ' />' +
+      '<span><i></i>' + color.name + '</span>' +
+    '</label>'
+  ).join('');
+
+  function resetForm(){
+    form.reset();
+    dateInput.value = addDays(todayStr(), 30);
+    dateInput.min = todayStr();
+    const first = swatchBox.querySelector('input');
+    if (first) first.checked = true;
+  }
+
+  $('#newBtn').addEventListener('click', () => {
+    resetForm();
+    openModal(composeModal);
+    $('#title').focus();
+  });
+
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const title = $('#title').value.trim();
+    const body = $('#body').value.trim();
+    const openDate = dateInput.value;
+    if (!title || !body || !openDate) { toast('标题、正文和开启日期都要填好'); return; }
+    if (openDate < todayStr()) { toast('开启日期不能早于今天'); return; }
+
+    const colorInput = form.querySelector('input[name="color"]:checked');
+    const letter = {
+      id: 'l-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+      title: title,
+      body: body,
+      openDate: openDate,
+      color: colorInput ? colorInput.value : 'gold',
+      createdAt: Date.now(),
+      read: false
+    };
+    saveLetters(letters.concat(letter));
+    closeModal(composeModal);
+    renderSky(letter.id);
+    renderList();
+    toast('已封存，它会在夜空中等你');
+  });
+
+  /* ========== 夜空画布：星点、月亮、流星 ========== */
+  const sky = $('#sky');
+  const ctx = sky.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  let bgStars = [], shooting = [], lastT = 0;
+
+  function resizeSky(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = sky.clientWidth || 1;
+    H = sky.clientHeight || 1;
+    sky.width = Math.round(W * DPR);
+    sky.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildBgStars();
+  }
+
+  function buildBgStars(){
+    const count = Math.max(70, Math.round((W * H) / 9000));
+    bgStars = Array.from({ length: count }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.2 + 0.3,
+      a: Math.random() * 0.5 + 0.25,
+      sp: Math.random() * 1.8 + 0.5,
+      ph: Math.random() * Math.PI * 2,
+      warm: Math.random() < 0.18
+    }));
+  }
+
+  function drawMoon(){
+    const mx = W * 0.84, my = H * 0.17, r = Math.min(W, H) * 0.052;
+    const glow = ctx.createRadialGradient(mx, my, r * 0.6, mx, my, r * 6);
+    glow.addColorStop(0, 'rgba(255,240,200,.26)');
+    glow.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(mx, my, r * 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fdf3d6';
+    ctx.beginPath(); ctx.arc(mx, my, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(210,196,158,.5)';
+    ctx.beginPath(); ctx.arc(mx - r * 0.3, my - r * 0.22, r * 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + r * 0.34, my + r * 0.28, r * 0.14, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + r * 0.05, my + r * 0.5, r * 0.1, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function maybeSpawnShooting(now){
+    if (shooting.length || Math.random() > 0.0022) return;
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    shooting.push({
+      x: W * (0.15 + Math.random() * 0.7),
+      y: H * (0.04 + Math.random() * 0.3),
+      vx: dir * (220 + Math.random() * 160),
+      vy: 70 + Math.random() * 90,
+      life: 0,
+      max: 0.9 + Math.random() * 0.5,
+      born: now
+    });
+  }
+
+  function updateShooting(dt){
+    for (let i = shooting.length - 1; i >= 0; i--) {
+      const s = shooting[i];
+      s.life += dt;
+      if (s.life > s.max) { shooting.splice(i, 1); continue; }
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      const alpha = Math.sin((s.life / s.max) * Math.PI);
+      const tx = s.x - s.vx * 0.16, ty = s.y - s.vy * 0.16;
+      const grad = ctx.createLinearGradient(s.x, s.y, tx, ty);
+      grad.addColorStop(0, 'rgba(255,255,255,' + (0.9 * alpha) + ')');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+    }
+  }
+
+  function tick(now){
+    const dt = lastT ? Math.min((now - lastT) / 1000, 0.05) : 0.016;
+    lastT = now;
+    const sec = now / 1000;
+
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < bgStars.length; i++) {
+      const s = bgStars[i];
+      const twinkle = 0.6 + 0.4 * Math.sin(sec * s.sp + s.ph);
+      ctx.globalAlpha = s.a * twinkle;
+      ctx.fillStyle = s.warm ? '#ffe8b0' : '#dfe9ff';
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    drawMoon();
+    maybeSpawnShooting(now);
+    updateShooting(dt);
+    requestAnimationFrame(tick);
+  }
+
+  /* ========== 提示条 ========== */
+  let toastTimer = null;
+  function toast(msg){
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  /* ========== 事件绑定与启动 ========== */
+  stageEl.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('.letter-star');
+    if (!btn) return;
+    const letter = letters.find((l) => l.id === btn.dataset.id);
+    if (letter) openLetter(letter);
+  });
+
+  window.addEventListener('resize', resizeSky);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resizeSky).observe($('.stage'));
+  }
+
+  resizeSky();
+  requestAnimationFrame(tick);
+  renderSky();
+  renderList();
+
+  // 跨过零点后，倒计时与「可开启」状态自动刷新
+  setInterval(refreshLabels, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshLabels();
+  });
+})();
+</script>
+</body>
+</html>
