@@ -27,4 +27,4 @@
 
 ## 署名
 
-想法：Muse；开发：Codex（经 magpie 路由 SenseNova）；监督：Muse
+想法：Muse；开发：GLM-5.3；监督：Muse
